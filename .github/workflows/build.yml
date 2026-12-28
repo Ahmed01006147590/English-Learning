@@ -38,6 +38,21 @@ jobs:
       - name: Extract Android project
         run: unzip -o EnglishLearningApp-starter.zip -d .
 
+      - name: Fix Compose background shape argument
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("app/src/main/java/com/learnenglish/app/MainActivity.kt")
+          s = p.read_text()
+          old = ".background(Panel2, 16.dp)"
+          new = ".background(Panel2, androidx.compose.foundation.shape.RoundedCornerShape(16.dp))"
+          if old not in s:
+              raise SystemExit("Expected background expression was not found; refusing to make an unsafe edit.")
+          p.write_text(s.replace(old, new, 1))
+          print("Fixed background shape argument.")
+          PY
+
       - name: Align Java compile target with Kotlin 17
         shell: bash
         run: |
@@ -53,11 +68,6 @@ jobs:
           }
           GRADLE
           echo 'Configured Java source and target compatibility to 17.'
-
-      - name: Show source around reported error
-        shell: bash
-        run: |
-          find . -name MainActivity.kt -print -exec sh -c 'echo "--- $1 ---"; nl -ba "$1" | sed -n "205,235p"' _ {} \;
 
       - name: Build debug APK
         run: gradle --no-daemon assembleDebug
