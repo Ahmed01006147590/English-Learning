@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>تعلم الإنجليزية</title>
+  <style>
+    :root { --bg:#0f172a; --card:#1e293b; --accent:#38bdf8; --text:#f8fafc; --muted:#94a3b8; }
+    * { box-sizing:border-box; font-family:system-ui,-apple-system,sans-serif; }
+    body { margin:0; background:var(--bg); color:var(--text); padding-bottom:76px; }
+    header { padding:14px 16px; background:#111827; display:flex; justify-content:space-between; align-items:center; position:sticky; top:0; z-index:10; }
+    .badge { font-size:12px; padding:4px 10px; border-radius:999px; background:#0f766e; color:#ccfbf1; }
+    main { padding:14px; display:grid; gap:12px; }
+    .card { background:var(--card); border-radius:14px; padding:14px; border:1px solid rgba(255,255,255,.08); }
+    .tab-panel { display:none; }
+    .tab-panel.active { display:grid; gap:12px; }
+    button { background:var(--accent); color:#0f172a; border:none; border-radius:10px; padding:10px 14px; font-weight:700; cursor:pointer; }
+    button.secondary { background:#334155; color:var(--text); }
+    input, textarea, select { width:100%; background:#0f172a; color:var(--text); border:1px solid #334155; border-radius:10px; padding:10px; margin-top:6px; }
+    nav { position:fixed; bottom:0; left:0; right:0; background:#111827; display:grid; grid-template-columns:repeat(5,1fr); border-top:1px solid #1f2937; }
+    nav button { background:none; color:var(--muted); border-radius:0; padding:10px 4px; font-size:11px; }
+    nav button.active { color:var(--accent); border-top:2px solid var(--accent); }
+    .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+    .muted { color:var(--muted); font-size:13px; }
+  </style>
+</head>
+<body>
+  <header>
+    <strong>تعلم الإنجليزية</strong>
+    <span id="netStatus" class="badge">أوفلاين جاهز</span>
+  </header>
+
+  <main>
+    <section id="today" class="tab-panel active">
+      <div class="card">
+        <h3>خطة اليوم (A1 → C2)</h3>
+        <p class="muted">4 مهام: استماع سريع • نطق وربط • تعبير طبيعي • موقف محادثة</p>
+        <div class="row">
+          <button onclick="speak('I am kind of wiped out today, can we reschedule?')">استمع لجملة اليوم</button>
+          <span id="streakText" class="muted">الاستمرارية: 1 يوم</span>
+        </div>
+      </div>
+      <div class="card">
+        <h3>خريطة المهارات</h3>
+        <p class="muted">النطق • الربط والسرعة • التعبيرات • السمع • الطلاقة</p>
+      </div>
+    </section>
+
+    <section id="accent" class="tab-panel">
+      <div class="card">
+        <h3>مختبر الصوتيات و Shadowing</h3>
+        <select id="accentSelect">
+          <option value="en-US">أمريكي (US)</option>
+          <option value="en-GB">بريطاني (UK)</option>
+        </select>
+        <p id="shadowPhrase" style="direction:ltr;text-align:left;font-weight:700;">"I'm gonna grab a coffee. Wanna come?"</p>
+        <div class="row">
+          <button onclick="speak(document.getElementById('shadowPhrase').textContent)">تشغيل</button>
+          <button class="secondary" onclick="toggleRecord()">تسجيل صوتي</button>
+        </div>
+        <audio id="playback" controls style="width:100%;margin-top:10px;display:none;"></audio>
+      </div>
+    </section>
+
+    <section id="phrasing" class="tab-panel">
+      <div class="card">
+        <h3>كلام الكتب ← كلام أهل اللغة</h3>
+        <p class="muted">بدل: I am very tired → <strong>I'm wiped out.</strong></p>
+        <button onclick="speak('I am wiped out after today.')">نطق التعبير</button>
+      </div>
+    </section>
+
+    <section id="tutor" class="tab-panel">
+      <div class="card">
+        <h3>المدرس الذكي (AI) + مواقف أوفلاين</h3>
+        <label class="muted">مفتاح Gemini API (يُحفظ محلياً)</label>
+        <input id="apiKeyInput" type="password" placeholder="AIza..." />
+        <div class="row" style="margin-top:8px;">
+          <button class="secondary" onclick="saveKey()">حفظ المفتاح</button>
+        </div>
+        <textarea id="userMsg" rows="3" placeholder="اكتب جملة أو اسأل عن قاعدة أو موقف..."></textarea>
+        <div class="row" style="margin-top:8px;">
+          <button onclick="askTutor()">إرسال للمدرس</button>
+        </div>
+        <div id="tutorReply" class="muted" style="margin-top:10px;white-space:pre-wrap;"></div>
+      </div>
+    </section>
+
+    <section id="core" class="tab-panel">
+      <div class="card">
+        <h3>الأساسيات والثقافة</h3>
+        <p class="muted">قواعد مبسطة + Understatement + السخرية الهادية + مراجعة SRS.</p>
+      </div>
+    </section>
+  </main>
+
+  <nav>
+    <button class="active" onclick="openTab('today', this)">اليوم</button>
+    <button onclick="openTab('accent', this)">النطق</button>
+    <button onclick="openTab('phrasing', this)">الطبيعي</button>
+    <button onclick="openTab('tutor', this)">المدرس</button>
+    <button onclick="openTab('core', this)">الأساسيات</button>
+  </nav>
+
+  <script>
+    const KEY_NAME = 'eng_gemini_key_v1';
+    document.getElementById('apiKeyInput').value = localStorage.getItem(KEY_NAME) || '';
+
+    function openTab(id, btn) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+      document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    }
+
+    function speak(text) {
+      if (!('speechSynthesis' in window)) return;
+      const u = new SpeechSynthesisUtterance(text.replace(/[“”"]/g, ''));
+      u.lang = document.getElementById('accentSelect')?.value || 'en-US';
+      speechSynthesis.cancel();
+      speechSynthesis.speak(u);
+    }
+
+    function saveKey() {
+      localStorage.setItem(KEY_NAME, document.getElementById('apiKeyInput').value.trim());
+      alert('تم حفظ المفتاح محلياً على جهازك.');
+    }
+
+    let recorder, chunks = [];
+    async function toggleRecord() {
+      const audioEl = document.getElementById('playback');
+      if (!recorder || recorder.state === 'inactive') {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        chunks = [];
+        recorder = new MediaRecorder(stream);
+        recorder.ondataavailable = e => chunks.push(e.data);
+        recorder.onstop = () => {
+          const blob = new Blob(chunks, { type: 'audio/webm' });
+          audioEl.src = URL.createObjectURL(blob);
+          audioEl.style.display = 'block';
+        };
+        recorder.start();
+      } else {
+        recorder.stop();
+      }
+    }
+
+    async function askTutor() {
+      const key = localStorage.getItem(KEY_NAME) || document.getElementById('apiKeyInput').value.trim();
+      const prompt = document.getElementById('userMsg').value.trim();
+      const out = document.getElementById('tutorReply');
+      if (!prompt) return;
+      if (!key) {
+        out.textContent = 'وضع أوفلاين: أضف مفتاح API في الأعلى لتفعيل المدرس الذكي، أو جرّب المواقف الجاهزة.';
+        return;
+      }
+      out.textContent = 'جاري التفكير...';
+      try {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: `أنت مدرس إنجليزية عملي. صحح الجملة إن وجدت أخطاء، اكتب صياغة طبيعية مثل أهل اللغة، واشرح باختصار بالعربي:\n${prompt}` }] }]
+          })
+        });
+        const data = await res.json();
+        out.textContent = data?.candidates?.[0]?.content?.parts?.[0]?.text || 'لم يصل رد واضح.';
+      } catch (e) {
+        out.textContent = 'تعذر الاتصال بالشبكة الآن؛ المحتوى الأوفلاين ما زال يعمل.';
+      }
+    }
+
+    function updateNet() {
+      const el = document.getElementById('netStatus');
+      el.textContent = navigator.onLine ? 'أونلاين + أوفلاين' : 'أوفلاين فقط';
+    }
+    window.addEventListener('online', updateNet);
+    window.addEventListener('offline', updateNet);
+    updateNet();
+  </script>
+</body>
+</html>
