@@ -54,6 +54,11 @@ jobs:
           GRADLE
           echo 'Configured Java source and target compatibility to 17.'
 
+      - name: Show source around reported error
+        shell: bash
+        run: |
+          find . -name MainActivity.kt -print -exec sh -c 'echo "--- $1 ---"; nl -ba "$1" | sed -n "205,235p"' _ {} \;
+
       - name: Build debug APK
         run: gradle --no-daemon assembleDebug
 
