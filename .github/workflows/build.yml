@@ -1,80 +1,36 @@
-name: Build Android APK
-
+name: Build English Learning APK
 on:
   push:
     branches: [main]
   workflow_dispatch:
-
 permissions:
   contents: read
-
 jobs:
   build:
     runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout repository
+      - name: Checkout source
         uses: actions/checkout@v4
-
-      - name: Set up Java 17
+      - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
-
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v4
-        with:
-          packages: 'platform-tools'
-
-      - name: Install Android SDK packages
-        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
-
-      - name: Set up Gradle 8.9
+      - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-
-      - name: Extract Android project
-        run: unzip -o EnglishLearningApp-starter.zip -d .
-
-      - name: Fix Compose background shape argument
-        shell: bash
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          p = Path("app/src/main/java/com/learnenglish/app/MainActivity.kt")
-          s = p.read_text()
-          old = ".background(Panel2, 16.dp)"
-          new = ".background(Panel2, androidx.compose.foundation.shape.RoundedCornerShape(16.dp))"
-          if old not in s:
-              raise SystemExit("Expected background expression was not found; refusing to make an unsafe edit.")
-          p.write_text(s.replace(old, new, 1))
-          print("Fixed background shape argument.")
-          PY
-
-      - name: Align Java compile target with Kotlin 17
-        shell: bash
-        run: |
-          test -f app/build.gradle.kts
-          cat >> app/build.gradle.kts <<'GRADLE'
-
-          // Added by CI to keep Java and Kotlin bytecode targets aligned.
-          android {
-              compileOptions {
-                  sourceCompatibility = JavaVersion.VERSION_17
-                  targetCompatibility = JavaVersion.VERSION_17
-              }
-          }
-          GRADLE
-          echo 'Configured Java source and target compatibility to 17.'
-
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+      - name: Accept Android licenses
+        run: yes | sdkmanager --licenses || true
+      - name: Install Android SDK packages
+        run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
       - name: Build debug APK
         run: gradle --no-daemon assembleDebug
-
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: english-learning-debug-apk
+          name: learn-english-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
