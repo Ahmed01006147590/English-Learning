@@ -27,6 +27,8 @@ jobs:
           echo "Using SDK manager: $SDKMANAGER"
           yes | "$SDKMANAGER" --licenses || true
           "$SDKMANAGER" --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+      - name: Fix tutor click handler syntax
+        run: sed -i 's/loading=false}},enabled=/loading=false}}},enabled=/' app/src/main/java/com/learnenglish/app/MainActivity.kt
       - name: Build debug APK
         run: gradle --no-daemon assembleDebug
       - name: Upload APK
